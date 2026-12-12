@@ -1,0 +1,19 @@
+---
+import Icon from './Icon.astro';
+---
+<section id="home" aria-label="首页">
+  <img id="water" src="/pond.webp" hidden fetchpriority="high" alt="" />
+  <img id="leaves" src="/leaves.png" hidden fetchpriority="high" alt="" />
+  <canvas role="img" aria-label="水中落叶动态字符画，轻触水面可泛起涟漪"></canvas>
+  <div class="player">
+    <button type="button" id="motion" aria-label="暂停动画" title="暂停动画" aria-pressed="false">
+      <Icon name="pause" /><Icon name="play" />
+    </button>
+    <button type="button" id="expand" aria-label="进入观景模式" title="进入观景模式" aria-pressed="false">
+      <Icon name="expand" /><Icon name="shrink" />
+    </button>
+  </div>
+</section>
+<script>
+  import '../pond/index';
+</script>

@@ -1,0 +1,125 @@
+---
+import '@fontsource-variable/space-grotesk';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '../styles/site.css';
+import Icon from './Icon.astro';
+import { articles, profile } from '../blog';
+
+interface Props { title?: string; description?: string }
+const {title, description = '个人博客，记录图形编程、机器学习和量化研究。'} = Astro.props;
+const posts = await articles();
+const sections = [['home', '首页'], ['posts', '文章'], ['projects', '项目'], ['about', '关于']];
+---
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#04171c" />
+    <meta name="description" content={description} />
+    <link rel="icon" href="/maple.svg" type="image/svg+xml" />
+    <title>{title ?? '水中洛叶'}</title>
+  </head>
+  <body class:list={{ reading: !!title }}>
+    <a class="skip" href={title ? '#article' : '#posts'}>跳到文章</a>
+    <header>
+      <a class="brand" href="/#home" aria-label="回到首页"><img src="/maple.svg" alt="" width="40" height="40" /></a>
+      <nav aria-label="主导航" id="navigation">
+        {sections.map(([id, name]) => <a href={`/#${id}`} aria-current={id === (title ? 'posts' : 'home') ? 'page' : undefined}>{name}</a>)}
+      </nav>
+      <div class="tools">
+        {posts.length > 0 && <button type="button" id="find" aria-label="搜索文章" title="搜索文章 ( / )"><Icon name="search" size={22} /></button>}
+        <a class="hub" href={profile} target="_blank" rel="noopener noreferrer" aria-label="GitHub 主页" title="GitHub"><Icon name="github" size={22} /></a>
+        <button type="button" id="menu" aria-label="导航菜单" aria-controls="navigation" aria-expanded="false"><Icon name="menu" /><Icon name="close" /></button>
+      </div>
+    </header>
+    <main><slot /></main>
+    <dialog aria-label="搜索文章" id="search-dialog">
+      <form method="dialog">
+        <Icon name="search" />
+        <input type="search" aria-label="搜索文章" placeholder="搜索标题、正文或分类" autocomplete="off" />
+        <button aria-label="关闭搜索"><Icon name="close" /></button>
+      </form>
+      <div class="matches">
+        {posts.map(({data,id,body}) => <a href={`/posts/${id}/`} data-text={`${data.title} ${data.description} ${data.topic} ${body ?? ''}`.toLowerCase()}>
+          <span>{data.topic}</span><b>{data.title}</b>
+        </a>)}
+        <p role="status" hidden>没有找到相关文章。</p>
+      </div>
+    </dialog>
+    <script>
+      const head = document.querySelector('header')!;
+      const nav = head.querySelector('nav')!;
+      const menu = document.querySelector<HTMLButtonElement>('#menu')!;
+      const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
+      const input = dialog.querySelector('input')!;
+      const results = dialog.querySelectorAll<HTMLAnchorElement>('.matches a');
+      function filter() {
+        const words = input.value.toLowerCase().trim().split(/\s+/);
+        let count = 0;
+        for (const a of results) {
+          a.hidden = !words.every((word) => a.dataset.text!.includes(word));
+          if (!a.hidden) count++;
+        }
+        dialog.querySelector('p')!.hidden = count > 0;
+      }
+      function setMenu(open: boolean) {
+        head.classList.toggle('open', open);
+        menu.setAttribute('aria-expanded', String(open));
+      }
+      function search() {
+        setMenu(false);
+        dialog.showModal();
+        input.value = '';
+        filter();
+        input.focus();
+      }
+      menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+      const find = document.querySelector('#find');
+      find?.addEventListener('click', search);
+      dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+      input.addEventListener('input', filter);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          const first = dialog.querySelector<HTMLAnchorElement>('a:not([hidden])');
+          if (e.key === 'Enter') first?.click();
+          else first?.focus();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && head.classList.contains('open')) { setMenu(false); menu.focus(); }
+        if (find && !dialog.open && !head.inert && (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key === 'k'))) {
+          e.preventDefault();
+          search();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (!(e.target as Element).closest('#menu')) setMenu(false);
+      });
+      const links = [...nav.querySelectorAll('a')];
+      const sections = links.map(link => document.querySelector<HTMLElement>(link.hash));
+      let previous = scrollY;
+      function update() {
+        head.classList.toggle('solid', scrollY > 32);
+        if (scrollY < 110 || previous - scrollY > 3) head.classList.remove('away');
+        else if (scrollY > previous + 4) head.classList.add('away');
+        previous = scrollY;
+        if (!sections[0]) return;
+        const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
+        const selected = links.findIndex(link => link.hash === location.hash);
+        let active = 0;
+        const boundary = head.offsetHeight;
+        for (const [i, el] of sections.entries()) if (el!.getBoundingClientRect().top <= boundary) active = i;
+        if (bottom) active = selected > 0 && sections[selected]!.getBoundingClientRect().top >= 0 ? selected : sections.length - 1;
+        links.forEach((link, i) => {
+          if (i === active) link.setAttribute('aria-current', 'page');
+          else link.removeAttribute('aria-current');
+        });
+      }
+      update();
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('hashchange', update);
+    </script>
+  </body>
+</html>

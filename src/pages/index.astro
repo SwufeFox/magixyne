@@ -1,0 +1,55 @@
+---
+import Site from '../components/Site.astro';
+import Pond from '../components/Pond.astro';
+import Icon from '../components/Icon.astro';
+import { articles, projects, profile, dateLabel } from '../blog';
+import '../styles/home.css';
+const posts = await articles();
+const topics = [...new Set(posts.map(post => post.data.topic))];
+---
+<Site>
+  <Pond />
+  <div id="journal">
+    <section id="posts" class="chapter">
+      <div class="section-heading">
+        <h1>文章</h1>
+        {posts.length === 0 && <p>暂无文章</p>}
+        {topics.length > 1 && <div class="filters" role="group" aria-label="文章分类">
+          {['全部', ...topics].map((topic, i) => <button aria-pressed={i === 0 ? 'true' : 'false'} data-topic={i ? topic : ''}>{topic}</button>)}
+        </div>}
+      </div>
+      <div class="posts">
+        {posts.map(({ data, id }) => (
+          <a href={`/posts/${id}/`} data-topic={data.topic}>
+            <time datetime={dateLabel(data.date)}>{dateLabel(data.date).replaceAll('-', '.')}</time>
+            <div><h3>{data.title}</h3><p>{data.description}</p></div>
+            <Icon name="next" />
+          </a>
+        ))}
+      </div>
+    </section>
+    <section id="projects" class="chapter">
+      <div class="section-heading"><h2>项目</h2>
+        <a class="more" href={`${profile}?tab=repositories`} target="_blank" rel="noopener noreferrer">全部仓库 <Icon name="external" size={15} /></a>
+      </div>
+      <div class="projects">
+        {projects.map(project => <a href={`https://github.com/${project.owner}/${project.repo}`} target="_blank" rel="noopener noreferrer">
+          <div><Icon name={project.icon} size={22} /><span>{project.owner}</span><Icon name="external" size={17} /></div>
+          <h3>{project.repo}</h3><p>{project.description}</p>
+        </a>)}
+      </div>
+    </section>
+    <section id="about" class="chapter">
+      <h2>关于</h2>
+      <p>这里写代码、数据和交互设计，也记录机器学习与量化研究中的小实验。</p>
+    </section>
+  </div>
+</Site>
+<script>
+  const filters = document.querySelectorAll<HTMLButtonElement>('.filters button');
+  const posts = document.querySelectorAll<HTMLElement>('.posts a');
+  for (const button of filters) button.addEventListener('click', () => {
+    for (const other of filters) other.setAttribute('aria-pressed', String(other === button));
+    for (const post of posts) post.hidden = !!button.dataset.topic && post.dataset.topic !== button.dataset.topic;
+  });
+</script>

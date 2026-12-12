@@ -1,0 +1,32 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { render } from 'astro:content';
+import Site from '../../components/Site.astro';
+import Icon from '../../components/Icon.astro';
+import { articles, dateLabel } from '../../blog';
+import '../../styles/article.css';
+
+type Post = CollectionEntry<'posts'>;
+interface Props { post: Post; next?: Post }
+export async function getStaticPaths() {
+  const posts = await articles();
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: { post, next: posts.length > 1 ? posts[(i + 1) % posts.length] : undefined },
+  }));
+}
+const { post, next } = Astro.props;
+const { title, date, description, topic } = post.data;
+const { Content } = await render(post);
+---
+<Site title={title} description={description}>
+  <article id="article">
+    <a class="more" href="/#posts"><Icon name="back" size={17}/> 文章列表</a>
+    <h1>{title}</h1>
+    <div class="byline"><time datetime={dateLabel(date)}>{dateLabel(date)}</time><span>{topic}</span></div>
+    <div class="prose"><Content /></div>
+    {next && <a class="another" href={`/posts/${next.id}/`}>
+      <span>下一篇</span><b>{next.data.title}</b><Icon name="next" />
+    </a>}
+  </article>
+</Site>
